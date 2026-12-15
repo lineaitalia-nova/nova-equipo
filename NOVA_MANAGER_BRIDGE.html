@@ -122,6 +122,11 @@ nav{flex:1;overflow-y:auto;padding:6px 8px}
 .ff{grid-column:1/-1}
 .fl{display:block;font-size:10px;color:var(--text2);margin-bottom:3px;font-weight:600}
 .fi{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:7px 10px;color:var(--text);font-size:12px;outline:none;transition:border .15s;font-family:inherit}
+.voz-wrap{display:flex;gap:6px;align-items:stretch}
+.voz-btn{flex:0 0 auto;border:1px solid var(--border);background:var(--bg);border-radius:7px;padding:0 10px;font-size:14px;cursor:pointer;line-height:1}
+.voz-btn:hover{border-color:var(--blue)}
+.voz-btn.on{background:#FEE2E2;border-color:#DC2626;animation:vozpulso 1s infinite}
+@keyframes vozpulso{50%{opacity:.55}}
 .fi:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
 .tipo-opt{display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid var(--border);border-radius:7px;cursor:pointer;transition:all .12s}
 
@@ -3456,6 +3461,55 @@ async function fbBackupDiario(){
     console.warn('[BK] Respaldo no realizado:', e.message);
   }
 }
+// ══════════════════════════════════════════════════════════════
+//  DICTADO POR VOZ en Captura Rapida y Nueva Tarea
+//  Usa el reconocimiento de voz del navegador (Chrome/Edge). Solo llena el campo "Tarea": quien dicta revisa y
+//  guarda con el boton de siempre. Si el navegador no lo soporta, no aparece ningun boton y todo sigue igual.
+// ══════════════════════════════════════════════════════════════
+(function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return;
+  var activo=null;
+  function msgError(c){
+    if(c==='not-allowed'||c==='service-not-allowed')return '🎤 Sin permiso de micrófono. Permítelo en el candado de la barra de direcciones (el dictado solo funciona en la página publicada, https).';
+    if(c==='no-speech')return '🎤 No se escuchó nada. Intenta de nuevo.';
+    if(c==='audio-capture')return '🎤 No se encontró micrófono.';
+    if(c==='network')return '🎤 Sin conexión con el servicio de voz del navegador.';
+    return null;
+  }
+  function conectar(id){
+    var el=document.getElementById(id);
+    if(!el||el.dataset.voz)return;
+    el.dataset.voz='1';
+    var wrap=document.createElement('div'); wrap.className='voz-wrap';
+    el.parentNode.insertBefore(wrap,el); wrap.appendChild(el);
+    var b=document.createElement('button'); b.type='button'; b.className='voz-btn'; b.textContent='🎤';
+    b.title='Dictar con voz'; b.setAttribute('aria-label','Dictar con voz');
+    wrap.appendChild(b);
+    var rec=null;
+    function terminar(){ b.classList.remove('on'); b.title='Dictar con voz'; if(activo===rec)activo=null; rec=null; }
+    b.addEventListener('click',function(){
+      if(rec){ try{rec.stop();}catch(e){} return; }
+      if(activo){ try{activo.stop();}catch(e){} }
+      var r=new SR(); r.lang='es-MX'; r.interimResults=true; r.continuous=false; r.maxAlternatives=1;
+      var base=el.value.replace(/\s+$/,'');
+      r.onresult=function(ev){
+        var txt=''; for(var i=0;i<ev.results.length;i++){ txt+=ev.results[i][0].transcript; }
+        txt=txt.replace(/^\s+/,'');
+        if(!base&&txt) txt=txt.charAt(0).toUpperCase()+txt.slice(1);
+        el.value=(base?base+' ':'')+txt;
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+      };
+      r.onerror=function(ev){ var m=msgError(ev&&ev.error); if(m&&window.showToast)window.showToast(m); };
+      r.onend=terminar;
+      try{ r.start(); rec=r; activo=r; b.classList.add('on'); b.title='Detener dictado'; el.focus(); }
+      catch(e){ rec=null; }
+    });
+  }
+  function iniciar(){ conectar('qc-t'); conectar('nt-t'); }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar); else iniciar();
+})();
+
 setTimeout(fbBackupDiario, 3000);
 
 </script>
