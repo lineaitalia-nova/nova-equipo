@@ -113,6 +113,10 @@ nav{flex:1;overflow-y:auto;padding:6px 8px}
 .tbl td{padding:8px 10px;border-bottom:1px solid var(--bg);vertical-align:middle;color:var(--text2)}
 .tbl tr:hover td{background:#F8FAFC}
 .tbl td.bold{color:var(--text);font-weight:500}
+.tbl td:last-child{position:sticky;right:0;background:#fff;box-shadow:-6px 0 8px -6px rgba(15,21,53,.25);z-index:1}
+.tbl tr:hover td:last-child{background:#F8FAFC}
+.tbl th:last-child{right:0;z-index:2;min-width:70px}
+.tbl td.bold{cursor:default}
 .isel{appearance:none;-webkit-appearance:none;cursor:pointer;border-radius:4px;transition:background .1s;font-family:inherit}
 .isel:hover{background:var(--bg)!important}
 .isel:focus{outline:2px solid var(--blue);outline-offset:1px}
@@ -395,6 +399,7 @@ nav{flex:1;overflow-y:auto;padding:6px 8px}
       <tbody id="tbody"></tbody>
     </table></div>
   </div>
+  <div style="height:64px" aria-hidden="true"></div>
 </div>
 
 <!-- EISENHOWER -->
@@ -1355,7 +1360,7 @@ function rT(){
     const tipoSel=`<select class="isel" onchange="inlineUpd('${t.id}','tipo',this.value)" style="background:transparent;border:none;font-size:9px;font-weight:700;color:${t.tipo==='Tipo 1'?'#1D4ED8':t.tipo==='Tipo 2'?'#D97706':'var(--text3)'};cursor:pointer;padding:1px 2px;outline:none"><option value=""${!t.tipo?' selected':''}>—</option><option value="Tipo 1"${t.tipo==='Tipo 1'?' selected':''}>🎯 T1</option><option value="Tipo 2"${t.tipo==='Tipo 2'?' selected':''}>⚙️ T2</option></select>`;
     return`<tr>
       <td style="color:var(--text3);font-size:9px">${t.id}</td>
-      <td class="bold" style="max-width:200px"><div style="font-size:11px;line-height:1.3">${t.tarea}</div></td>
+      <td class="bold" style="max-width:200px" ondblclick="editTaskM('${t.id}')" title="Doble clic para editar"><div style="font-size:11px;line-height:1.3">${t.tarea}</div></td>
       <td>${tipoSel}</td>
       <td style="font-size:11px;color:var(--text2)">${t.area}</td>
       <td style="font-size:10px;color:var(--text2)">${t.proyecto||'—'}</td>
