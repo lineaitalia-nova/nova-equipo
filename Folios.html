@@ -1533,6 +1533,12 @@ function _inDashWeek(fecha, lun){
   var d=new Date(fecha+"T00:00:00");
   return d>=L && d<=E;
 }
+// Semana ISO 8601 (lunes a domingo; la semana 1 es la que contiene el primer jueves del año). Recibe el lunes.
+window.semanaISO = function(lun){
+  var jue=new Date(lun.getFullYear(),lun.getMonth(),lun.getDate()+3);
+  var n=1+Math.floor(Math.round((jue-new Date(jue.getFullYear(),0,1))/86400000)/7);
+  return {a:jue.getFullYear(), n:n, t:'Sem '+(n<10?'0':'')+n};
+};
 window.fillDashWeekSelect = function(){
   var sel=document.getElementById('dash-sem'); if(!sel) return;
   var prev=sel.value;
@@ -1543,8 +1549,8 @@ window.fillDashWeekSelect = function(){
     var lun=new Date(dt); lun.setDate(dt.getDate()-(wd===0?6:wd-1));
     var k=lun.toISOString().slice(0,10);
     var vie=new Date(lun); vie.setDate(lun.getDate()+4);
-    var wn=Math.ceil(((lun-new Date(lun.getFullYear(),0,1))/86400000+new Date(lun.getFullYear(),0,1).getDay()+1)/7);
-    weeks[k]='Sem '+(wn<10?'0':'')+wn+' · '+lun.getDate()+'/'+(lun.getMonth()+1)+' – '+vie.getDate()+'/'+(vie.getMonth()+1);
+    var sm=window.semanaISO(lun);
+    weeks[k]=sm.t+' · '+lun.getDate()+'/'+(lun.getMonth()+1)+' – '+vie.getDate()+'/'+(vie.getMonth()+1);
   });
   var sorted=Object.keys(weeks).sort(function(a,b){return a<b?1:-1;});
   sel.innerHTML='<option value="">Todas las semanas</option>'+sorted.map(function(k){return '<option value="'+k+'">'+weeks[k]+'</option>';}).join('');
@@ -1692,11 +1698,11 @@ window.drawSem = function() {
     var dt=new Date(d.fecha+'T00:00:00');
     var wd=dt.getDay();
     var lun=new Date(dt); lun.setDate(dt.getDate()-(wd===0?6:wd-1));
-    var wn=Math.ceil(((lun-new Date(lun.getFullYear(),0,1))/86400000+new Date(lun.getFullYear(),0,1).getDay()+1)/7);
-    var k='Sem '+(wn<10?'0':'')+wn;
+    var sm=window.semanaISO(lun);
+    var k=sm.a+'|'+sm.t; // con año, para no mezclar semanas de años distintos
     semC[k]=(semC[k]||0)+1;
   });
-  var semArr=Object.entries(semC).sort(function(a,b){return a[0]<b[0]?-1:1;});
+  var semArr=Object.entries(semC).sort(function(a,b){return a[0]<b[0]?-1:1;}).map(function(e){return [e[0].slice(5),e[1]];});
   if(semArr.length<2){ctx.clearRect(0,0,W,H);return;}
   var pad={t:30,r:20,b:36,l:44};
   var vals=semArr.map(function(s){return s[1];});
@@ -1753,8 +1759,8 @@ window.fillWeekSelect = function() {
     var lun=new Date(dt); lun.setDate(dt.getDate()-(wd===0?6:wd-1));
     var k=lun.toISOString().slice(0,10);
     var vie=new Date(lun); vie.setDate(lun.getDate()+4);
-    var wn=Math.ceil(((lun-new Date(lun.getFullYear(),0,1))/86400000+new Date(lun.getFullYear(),0,1).getDay()+1)/7);
-    weeks[k]='Sem '+(wn<10?'0':'')+wn+' · '+lun.getDate()+'/'+(lun.getMonth()+1)+' – '+vie.getDate()+'/'+(vie.getMonth()+1);
+    var sm=window.semanaISO(lun);
+    weeks[k]=sm.t+' · '+lun.getDate()+'/'+(lun.getMonth()+1)+' – '+vie.getDate()+'/'+(vie.getMonth()+1);
   });
   var sorted=Object.keys(weeks).sort(function(a,b){return a<b?1:-1;});
   sel.innerHTML=sorted.map(function(k){return '<option value="'+k+'">'+weeks[k]+'</option>';}).join('');
